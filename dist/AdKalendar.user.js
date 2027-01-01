@@ -2,7 +2,7 @@
 // ==UserScript==
 // @name         AdKalendar
 // @namespace    http://tampermonkey.net/
-// @version      v1.3.0
+// @version      v1.4.0
 // @description  Add new filters for ADKami calendar
 // @author       Kanon
 // @source       https://github.com/VincentBriand44/AdKalendar
