@@ -2,7 +2,7 @@
  * AdKalendar : filtres supplémentaires pour l'agenda d'ADKami.
  *
  * L'agenda est rendu par SolidJS : les nœuds peuvent être recréés à tout
- * moment et les classes d'état (vu, en pause…) sont posées après hydratation.
+ * moment et l'état de suivi (vu, en pause…) n'est connu qu'après hydratation.
  * On ne touche donc pas au style des cartes : on pose des attributs sur <html>
  * et une feuille de style fait le masquage. Seuls les OAV/spéciaux, qui ne se
  * distinguent que par leur texte, sont marqués un par un.
@@ -34,9 +34,14 @@ const SPECIAL_ATTR = "data-adk-special";
 const LARGE = '.agenda-list [class*="_card_"]';
 const COMPACT = ".agenda-list .episode";
 
+/*
+ * En vue « Grand », le site ne pose `_paused_`/`_seen_` que sur les épisodes
+ * déjà sortis. On s'appuie donc aussi sur le bouton de suivi de la carte, qui
+ * reflète toujours l'état : `bg-watch-5` = en pause, `vue` = épisode vu.
+ */
 const STYLE = `
-html[data-adk-nopaused] :is(${LARGE}[class*="_paused_"], ${COMPACT}.pause),
-html[data-adk-nowatched] :is(${LARGE}[class*="_seen_"], ${COMPACT}.vu),
+html[data-adk-nopaused] :is(${LARGE}:is([class*="_paused_"], :has(.look.bg-watch-5)), ${COMPACT}.pause),
+html[data-adk-nowatched] :is(${LARGE}:is([class*="_seen_"], :has(.look.vue)), ${COMPACT}.vu),
 html[data-adk-nospecial] :is(${LARGE}, ${COMPACT})[${SPECIAL_ATTR}] {
 	display: none !important;
 }
