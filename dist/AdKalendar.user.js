@@ -15,8 +15,8 @@
 // ==/UserScript==
 
 "use strict";(()=>{var FILTERS=[{id:"nopaused",label:"Cacher pause",title:"Cacher les animes en pause"},{id:"nowatched",label:"Cacher vus",title:"Cacher les \xE9pisodes d\xE9j\xE0 vus"},{id:"nospecial",label:"Cacher OAV",title:"Cacher les OAV et sp\xE9ciaux"}],GROUP_ID="adkalendar-filters",SPECIAL_ATTR="data-adk-special",LARGE='.agenda-list [class*="_card_"]',COMPACT=".agenda-list .episode",STYLE=`
-html[data-adk-nopaused] :is(${LARGE}[class*="_paused_"], ${COMPACT}.pause),
-html[data-adk-nowatched] :is(${LARGE}[class*="_seen_"], ${COMPACT}.vu),
+html[data-adk-nopaused] :is(${LARGE}:is([class*="_paused_"], :has(.look.bg-watch-5)), ${COMPACT}.pause),
+html[data-adk-nowatched] :is(${LARGE}:is([class*="_seen_"], :has(.look.vue)), ${COMPACT}.vu),
 html[data-adk-nospecial] :is(${LARGE}, ${COMPACT})[${SPECIAL_ATTR}] {
 	display: none !important;
 }
