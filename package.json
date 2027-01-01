@@ -13,7 +13,7 @@
 		"url": "https://github.com/VincentBriand44/AdKalendar"
 	},
 	"license": "UNLICENSED",
-	"description": "Mark as viewed on AdKami from Crunchyroll",
+	"description": "Add new filters for ADKami calendar",
 	"devDependencies": {
 		"@types/bun": "^1.5.0",
 		"esbuild": "0.25.2"
