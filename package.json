@@ -15,7 +15,7 @@
 	"license": "UNLICENSED",
 	"description": "Mark as viewed on AdKami from Crunchyroll",
 	"devDependencies": {
-		"@types/bun": "^1.2.8",
+		"@types/bun": "^1.5.0",
 		"esbuild": "0.25.2"
 	},
 	"scripts": {
