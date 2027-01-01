@@ -6,10 +6,6 @@
 
 	const buttons = [
 		{
-			title: "Cacher 'VF'",
-			id: "novf",
-		},
-		{
 			title: "Cacher 'en pause'",
 			id: "nopaused",
 		},
@@ -22,6 +18,9 @@
 			id: "nospecial",
 		},
 	];
+
+	// "Cacher VF" est désormais natif sur ADKami : on nettoie l'ancienne clé
+	localStorage.removeItem("novf");
 
 	for (const button of buttons) {
 		const str = localStorage.getItem(button.id);
@@ -63,7 +62,6 @@ const clickHandler = () => {
 	const episodes: NodeListOf<HTMLDivElement> =
 		document.querySelectorAll(".episode");
 
-	const noVf: HTMLInputElement | null = document.querySelector("#novf input");
 	const noSpecial: HTMLInputElement | null =
 		document.querySelector("#nospecial input");
 
@@ -72,17 +70,13 @@ const clickHandler = () => {
 	const noWatched: HTMLInputElement | null =
 		document.querySelector("#nowatched input");
 
-	if (!noVf || !noPaused || !noWatched || !noSpecial) return;
+	if (!noPaused || !noWatched || !noSpecial) return;
 
 	// biome-ignore lint/complexity/noForEach: <explanation>
 	episodes.forEach((episode) => {
 		const episodeTitle = episode.querySelector(".epis");
 		let hide = false;
 
-		if (episodeTitle?.textContent?.endsWith("vf") && !episode.hidden) {
-			episode.style.display = noVf.checked ? "none" : "block";
-			hide = noVf.checked;
-		}
 		if (!episodeTitle?.textContent?.startsWith("Episode") && !episode.hidden) {
 			episode.style.display = noSpecial.checked ? "none" : "block";
 			hide = noSpecial.checked;
