@@ -1,117 +1,145 @@
-(() => {
-	const buttonsPos: HTMLDivElement | null =
-		document.querySelector("#pannel-list");
+/**
+ * AdKalendar : filtres supplémentaires pour l'agenda d'ADKami.
+ *
+ * L'agenda est rendu par SolidJS : les nœuds peuvent être recréés à tout
+ * moment et les classes d'état (vu, en pause…) sont posées après hydratation.
+ * On ne touche donc pas au style des cartes : on pose des attributs sur <html>
+ * et une feuille de style fait le masquage. Seuls les OAV/spéciaux, qui ne se
+ * distinguent que par leur texte, sont marqués un par un.
+ *
+ * Les noms de classes CSS Modules (`_card_1sbpp_2`…) contiennent un hash qui
+ * change à chaque build du site : on les cible par préfixe (`[class*="_card_"]`).
+ */
 
-	if (!buttonsPos) return;
+type Filter = { id: string; label: string; title: string };
 
-	const buttons = [
-		{
-			title: "Cacher 'en pause'",
-			id: "nopaused",
-		},
-		{
-			title: "Cacher 'vu'",
-			id: "nowatched",
-		},
-		{
-			title: "Cacher 'oav/spécial'",
-			id: "nospecial",
-		},
-	];
+const FILTERS: Filter[] = [
+	{
+		id: "nopaused",
+		label: "Cacher pause",
+		title: "Cacher les animes en pause",
+	},
+	{
+		id: "nowatched",
+		label: "Cacher vus",
+		title: "Cacher les épisodes déjà vus",
+	},
+	{ id: "nospecial", label: "Cacher OAV", title: "Cacher les OAV et spéciaux" },
+];
 
-	// "Cacher VF" est désormais natif sur ADKami : on nettoie l'ancienne clé
-	localStorage.removeItem("novf");
+const GROUP_ID = "adkalendar-filters";
+const SPECIAL_ATTR = "data-adk-special";
 
-	for (const button of buttons) {
-		const str = localStorage.getItem(button.id);
+// Vue « Grand » : cartes CSS Modules ; vue « Compact » : ancien balisage.
+const LARGE = '.agenda-list [class*="_card_"]';
+const COMPACT = ".agenda-list .episode";
 
-		if (!str) {
-			localStorage.setItem(button.id, "false");
-		}
+const STYLE = `
+html[data-adk-nopaused] :is(${LARGE}[class*="_paused_"], ${COMPACT}.pause),
+html[data-adk-nowatched] :is(${LARGE}[class*="_seen_"], ${COMPACT}.vu),
+html[data-adk-nospecial] :is(${LARGE}, ${COMPACT})[${SPECIAL_ATTR}] {
+	display: none !important;
+}
+`;
 
-		buttonsPos.style.flexWrap = "wrap";
+const isOn = (id: string) => localStorage.getItem(id) === "true";
 
-		const hideButton = document.createElement("label");
-		const input = document.createElement("input");
-		const p = document.createElement("p");
+const apply = (id: string, on: boolean) => {
+	document.documentElement.toggleAttribute(`data-adk-${id}`, on);
+};
 
-		hideButton.id = button.id;
-		hideButton.classList.add("btn", "right", "agenda-filter-watch");
-		hideButton.style.display = "flex";
-		hideButton.style.gap = "8px";
-		hideButton.style.backgroundColor = "rgba(0, 0, 0, 0.3)";
-		hideButton.style.border = "1px solid rgba(0, 0, 0, 0.8)";
-		hideButton.style.margin = "0px";
-
-		hideButton.append(input);
-		input.type = "checkbox";
-		input.checked = str === "true";
-
-		hideButton.append(p);
-		p.textContent = button.title;
-		buttonsPos.append(hideButton);
-
-		hideButton.addEventListener("click", () => {
-			clickHandler();
-			localStorage.setItem(button.id, input.checked.toString());
-		});
+/** Marque les OAV/spéciaux : tout ce qui n'est pas un « Episode ». */
+const markSpecials = () => {
+	for (const card of document.querySelectorAll<HTMLElement>(LARGE)) {
+		// Code court affiché sur la carte : « E10 S2 vf », « OAV 1 »…
+		const code = card.querySelector('[class*="_name_"] b')?.textContent ?? "";
+		card.toggleAttribute(SPECIAL_ATTR, !/^E\d/.test(code.trim()));
 	}
-})();
+	for (const card of document.querySelectorAll<HTMLElement>(COMPACT)) {
+		// Libellé complet : « Episode 10 vf », « OAV 1 »…
+		const label = card.querySelector(".epis")?.textContent ?? "";
+		card.toggleAttribute(SPECIAL_ATTR, !/^Episode\b/.test(label.trim()));
+	}
+};
 
-const clickHandler = () => {
-	const episodes: NodeListOf<HTMLDivElement> =
-		document.querySelectorAll(".episode");
+/** Ajoute le groupe de filtres à côté du choix de langue, s'il n'y est pas. */
+const ensureControls = () => {
+	if (document.getElementById(GROUP_ID)) return;
 
-	const noSpecial: HTMLInputElement | null =
-		document.querySelector("#nospecial input");
+	const anchor = document
+		.querySelector('input[name="agenda-version"]')
+		?.closest<HTMLElement>('[role="radiogroup"]');
+	if (!anchor) return;
 
-	const noPaused: HTMLInputElement | null =
-		document.querySelector("#nopaused input");
-	const noWatched: HTMLInputElement | null =
-		document.querySelector("#nowatched input");
+	const group = document.createElement("div");
+	group.id = GROUP_ID;
+	// Reprend la classe « segments » du site (hash inclus) pour hériter du style.
+	group.className = anchor.className;
+	group.setAttribute("role", "group");
+	group.setAttribute("aria-label", "Cacher");
 
-	if (!noPaused || !noWatched || !noSpecial) return;
+	for (const filter of FILTERS) {
+		const label = document.createElement("label");
+		const input = document.createElement("input");
 
-	// biome-ignore lint/complexity/noForEach: <explanation>
-	episodes.forEach((episode) => {
-		const episodeTitle = episode.querySelector(".epis");
-		let hide = false;
+		label.title = filter.title;
+		input.type = "checkbox";
+		input.checked = isOn(filter.id);
+		input.addEventListener("change", () => {
+			localStorage.setItem(filter.id, String(input.checked));
+			apply(filter.id, input.checked);
+		});
 
-		if (!episodeTitle?.textContent?.startsWith("Episode") && !episode.hidden) {
-			episode.style.display = noSpecial.checked ? "none" : "block";
-			hide = noSpecial.checked;
-		}
+		label.append(input, filter.label);
+		group.append(label);
+	}
 
-		if (episode.classList.contains("pause") && !episode.hidden && !hide) {
-			episode.style.display = noPaused.checked ? "none" : "block";
-			hide = noPaused.checked;
-		}
-		if (
-			episode.classList.contains("vu") &&
-			episodeTitle?.textContent?.startsWith("Episode") &&
-			!episode.hidden &&
-			!hide
-		) {
-			episode.style.display = noWatched.checked ? "none" : "block";
-		}
+	anchor.after(group);
+};
+
+let scheduled = false;
+const refresh = () => {
+	if (scheduled) return;
+	scheduled = true;
+	requestAnimationFrame(() => {
+		scheduled = false;
+		ensureControls();
+		markSpecials();
 	});
 };
 
-const mutationCallback: MutationCallback = (mutationsList) => {
-	for (const mutation of mutationsList) {
-		if (mutation.type === "attributes" && mutation.attributeName === "hidden") {
-			clickHandler();
-		}
-	}
-};
+/**
+ * Attend la fin de l'hydratation SolidJS : modifier le DOM avant peut casser
+ * le rendu du site. Abandonne l'attente après 5 s au cas où.
+ */
+const hydrated = () =>
+	new Promise<void>((resolve) => {
+		const start = Date.now();
+		const check = () => {
+			const hy = (window as { _$HY?: { done?: boolean } })._$HY;
+			if (!hy || hy.done || Date.now() - start > 5000) resolve();
+			else setTimeout(check, 50);
+		};
+		check();
+	});
 
-const observer = new MutationObserver(mutationCallback);
-const config = { subtree: true, attributes: true };
-const agenda: HTMLDivElement | null = document.querySelector(".agenda-list");
+(async () => {
+	// Ancien filtre « Cacher VF », désormais natif sur ADKami.
+	localStorage.removeItem("novf");
 
-if (!agenda) throw new Error(".agenda-list not found");
+	for (const filter of FILTERS) apply(filter.id, isOn(filter.id));
 
-observer.observe(agenda, config);
+	const style = document.createElement("style");
+	style.textContent = STYLE;
+	document.head.append(style);
 
-// Fix: Execute clickHandler on initial load
-clickHandler();
+	await hydrated();
+	refresh();
+
+	// Changement de vue, de semaine, de jour… : le site re-rend l'agenda.
+	new MutationObserver(refresh).observe(document.body, {
+		childList: true,
+		subtree: true,
+		characterData: true,
+	});
+})();
